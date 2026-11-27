@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#242525">
+  <title>合账 · 双账核对工作台</title>
+  <link rel="stylesheet" href="/style.css?v=0.2">
+  <script defer src="/app.js?v=0.2"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到工作区</a>
+  <header class="mast"><div class="mast-inner">
+    <a class="brand" href="#new" aria-label="合账首页"><span class="mark" aria-hidden="true"></span>合账</a>
+    <nav aria-label="主导航"><a href="#new" data-nav="new">核对工作区</a><a href="#history" data-nav="history">任务记录</a></nav>
+    <button class="guide" type="button" id="guide"><span aria-hidden="true">?</span> 导入说明</button>
+  </div></header>
+  <main id="main" tabindex="-1"><p class="pending">正在载入工作区…</p></main>
+  <footer><span>合账 · 双账核对工作台</span><span>本机存储</span></footer>
+  <dialog id="format-dialog" aria-labelledby="dialog-title">
+    <div class="section-title"><h2 id="dialog-title">导入说明</h2><button class="icon-btn" type="button" id="close-dialog" aria-label="关闭说明">×</button></div>
+    <p>两份表都按下面三个列名提供 CSV。金额单位为元，支持 UTF-8 和 GB18030，每份最多 2 MiB。</p>
+    <pre>业务单号,类型,金额
+000127,收款,128.00
+000127,退款,10.00</pre>
+    <p>系统按「业务单号 + 类型」配对，保留单号前导零。金额填写非负数，最多两位小数。相同键多次出现会进入人工复核，例如同一订单分次退款。</p>
+    <p>如需使用渠道账单，请先转换成上述三列。导入的数据和任务保存在运行服务的这台电脑。</p>
+    <div class="links"><a href="/samples/left.csv" download="系统流水样例.csv">下载系统流水样例 ↓</a><a href="/samples/right.csv" download="渠道账单样例.csv">下载渠道账单样例 ↓</a></div>
+  </dialog>
+</body></html>
