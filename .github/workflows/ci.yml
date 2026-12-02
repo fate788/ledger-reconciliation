@@ -13,5 +13,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify embedded sample
+        run: python build_demo.py --check
       - name: Run tests
         run: python -m unittest discover -v

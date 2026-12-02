@@ -1,0 +1,48 @@
+{
+  "browser": "Microsoft Edge 145.0.3800.65",
+  "viewportWidths": [
+    1440,
+    768,
+    390,
+    320
+  ],
+  "sample": {
+    "matched": 3,
+    "toReview": 5,
+    "sourceRecords": [
+      8,
+      6
+    ],
+    "discrepancy": {
+      "key": "000127",
+      "left": "128.00",
+      "right": "118.00",
+      "lines": [
+        4,
+        4
+      ]
+    }
+  },
+  "automatedSampleWorkflowSeconds": {
+    "1440": 0.66,
+    "768": 0.27,
+    "390": 0.26,
+    "320": 0.22
+  },
+  "sourceSha256": {
+    "app.js": "a7124e5051686721fea3ed7ffc08073417efb8b6b832f114d60cb2d82bcb86fe",
+    "engine.js": "b28b0e2ed37e048c30a838c1a1e99028ab6b8cd44936188eb0b8c133cbe4d5a1",
+    "index.html": "6496fbdc5b332f35a2d79286b90f3f296ddad71d9f9a199401432defd465c817",
+    "samples.js": "f0170a9a4b8dd5a0e9016338e855d8320273240efcd5f1c76840d51e7874dcd3",
+    "styles.css": "0df653c96b1757ec473780bf9ee7af610a06c1e09c34e53f97a139a119ba7f8e"
+  },
+  "verified": [
+    "sample import, side-by-side source rows and CSV with review",
+    "sample review persists across reload and retains revisions",
+    "mixed UTF-8 BOM and GB18030 upload plus duplicate and one-sided records",
+    "invalid import leaves previous results and report intact",
+    "identical import preserves review within tab and replacement requires confirmation",
+    "CSV includes source lines and sanitizes formula-like cells",
+    "sample deep link and no file-data network requests"
+  ]
+}

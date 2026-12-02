@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="导入订单和渠道账单，核对交易差异、复核原始行并导出报告。">
+  <meta name="theme-color" content="#172634">
+  <title>合账 · 双账核对工作台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css?v=0.3">
+  <script src="engine.js?v=0.3" defer></script>
+  <script src="samples.js?v=0.3" defer></script>
+  <script src="app.js?v=0.3" defer></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">跳到核对工作台</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"></span>合账</span>
+      <a href="https://fate788.github.io/personal-blog/index.html#project/ledger" class="project-link">作品说明 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="workspace" class="shell workspace">
+    <header class="intro">
+      <div>
+        <h1>双账核对工作台</h1>
+        <p>逐笔比对系统订单与渠道账单，核查原始行，记录复核结论。</p>
+      </div>
+      <p class="privacy-note"><span aria-hidden="true"></span>账单在当前浏览器处理</p>
+    </header>
+    <p id="startup" class="message">正在准备核对工作台…</p>
+    <noscript><p class="message error">启用 JavaScript 后即可核对账单。</p></noscript>
+
+    <div id="interactive" inert hidden>
+      <details id="input-area" class="intake" open>
+        <summary><b>账单来源</b><span id="intake-summary">加载样例或导入两份 CSV</span><span class="summary-arrow" aria-hidden="true"></span></summary>
+        <div class="intake-grid">
+          <section class="sample-panel" aria-labelledby="sample-heading">
+            <h2 id="sample-heading">核对样例账单</h2>
+            <p>从一笔 10 元的收款差额开始，核查两侧原始记录。</p>
+            <dl class="sample-lines">
+              <div><dt>系统订单</dt><dd>8 <span>行</span></dd></div>
+              <div><dt>渠道账单</dt><dd>6 <span>行</span></dd></div>
+            </dl>
+            <button class="button sample-action" id="load-sample" type="button">加载样例并核对 <span aria-hidden="true">→</span></button>
+          </section>
+
+          <form class="files-panel" id="files-form" novalidate>
+            <header class="files-heading"><h2>导入账单</h2><button class="link" type="button" id="download-template">下载 CSV 模板 <span aria-hidden="true">↓</span></button></header>
+            <div class="file-grid">
+              <div class="file-field"><label for="left-file">系统订单</label><input type="file" id="left-file" accept=".csv,text/csv" aria-describedby="input-help"></div>
+              <div class="file-field"><label for="right-file">渠道账单</label><input type="file" id="right-file" accept=".csv,text/csv" aria-describedby="input-help"></div>
+            </div>
+            <p class="form-help" id="input-help">表头为「业务单号,类型,金额」。每份最多 4 MiB、20,000 条，支持 UTF-8 和 GB18030。</p>
+            <p class="form-help">自带账单的结果和复核保留在当前页面，关闭前可导出。</p>
+            <button class="button primary" id="run-reconcile" type="submit">运行核对 <span aria-hidden="true">→</span></button>
+          </form>
+        </div>
+      </details>
+      <p class="message error" id="input-error" role="alert" hidden></p>
+      <p id="work-status" class="message" role="status" hidden></p>
+
+      <section id="import-guide" class="import-guide" aria-labelledby="guide-heading">
+        <h2 id="guide-heading">准备账单</h2>
+        <div class="guide-grid">
+          <table class="template-preview">
+            <caption>CSV 模板预览</caption>
+            <thead><tr><th scope="col">业务单号</th><th scope="col">类型</th><th scope="col">金额</th></tr></thead>
+            <tbody><tr><td>000001</td><td>收款</td><td>128.00</td></tr></tbody>
+          </table>
+          <dl class="matching-rules">
+            <div><dt>匹配方式</dt><dd>按业务单号和类型核对，收款与退款分别处理。</dd></div>
+            <div><dt>单号格式</dt><dd>在表格软件里将业务单号设为文本，可保留前导零。</dd></div>
+            <div><dt>重复记录</dt><dd>同一侧有多笔同单号、同类型记录时，保留各笔行号供人工复核。</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="results" aria-labelledby="results-heading" hidden>
+        <header class="results-head">
+          <div><h2 id="results-heading" tabindex="-1">核对结果</h2><p id="batch-label"></p></div>
+          <button class="button primary" id="export-report" type="button">导出核对报告 <span aria-hidden="true">↓</span></button>
+        </header>
+        <dl class="metrics">
+          <div class="metric"><dt>一致</dt><dd><span id="matched-count">0</span><small>组</small></dd></div>
+          <div class="metric metric-attention"><dt>待复核</dt><dd><span id="pending-count">0</span><small>项</small></dd></div>
+          <div class="metric"><dt>已复核</dt><dd><span id="reviewed-count">0</span><small>项</small></dd></div>
+        </dl>
+
+        <div class="work-grid">
+          <section class="result-panel" aria-labelledby="list-heading">
+            <header class="list-heading"><h3 id="list-heading">核对明细</h3><label for="record-query" class="search-label">业务单号<input type="search" id="record-query" placeholder="如 000127" autocomplete="off"></label></header>
+            <div id="status-filters" class="filters" role="group" aria-label="按差异类别筛选">
+              <button type="button" data-status-filter="differences" aria-pressed="true">差异 <span></span></button>
+              <button type="button" data-status-filter="amount" aria-pressed="false">金额不符 <span></span></button>
+              <button type="button" data-status-filter="only_left" aria-pressed="false">仅系统 <span></span></button>
+              <button type="button" data-status-filter="only_right" aria-pressed="false">仅渠道 <span></span></button>
+              <button type="button" data-status-filter="duplicate" aria-pressed="false">重复键 <span></span></button>
+              <button type="button" data-status-filter="invalid" aria-pressed="false">无效记录 <span></span></button>
+              <button type="button" data-status-filter="matched" aria-pressed="false">一致 <span></span></button>
+              <button type="button" data-status-filter="reviewed" aria-pressed="false">已复核 <span></span></button>
+            </div>
+            <table class="records">
+              <caption class="visually-hidden">核对明细，选择业务单号可查看证据</caption>
+              <thead><tr><th scope="col">业务单号</th><th scope="col">差异类别</th><th scope="col" class="amount-column">系统金额</th><th scope="col" class="amount-column">渠道金额</th><th scope="col" class="review-column">复核状态</th></tr></thead>
+              <tbody id="records-body"></tbody>
+            </table>
+            <p class="empty-results" id="empty-results" hidden></p>
+            <div class="table-foot"><p id="list-range" aria-live="polite"></p><div id="pagination" class="pagination" hidden><button class="button secondary" type="button" id="previous-page">上一页</button><button class="button secondary" type="button" id="next-page">下一页</button></div></div>
+          </section>
+
+          <section id="record-detail" class="detail-panel" aria-labelledby="detail-heading" hidden>
+            <header class="detail-head"><div><p class="detail-label">逐笔核对</p><h3 id="detail-heading" tabindex="-1"></h3></div><span id="detail-status" class="category"></span></header>
+            <p id="detail-note" class="detail-note" hidden></p>
+            <dl id="amount-summary" class="comparison">
+              <div><dt>系统金额</dt><dd id="amount-left"></dd></div>
+              <div><dt>渠道金额</dt><dd id="amount-right"></dd></div>
+              <div id="amount-delta-group"><dt>差额</dt><dd id="amount-delta"></dd></div>
+            </dl>
+            <div class="sources" id="source-board">
+              <div id="source-left" class="source"><h4>系统订单原始行</h4><div class="source-content"></div></div>
+              <div id="source-right" class="source"><h4>渠道账单原始行</h4><div class="source-content"></div></div>
+            </div>
+            <form id="review-form" class="review-form">
+              <h4>记录复核</h4>
+              <div class="review-grid">
+                <label for="reviewer">复核人<input type="text" id="reviewer" required maxlength="80" autocomplete="off"></label>
+                <label for="reason">差异原因<input type="text" id="reason" required maxlength="200" autocomplete="off" placeholder="如金额差异待核实"></label>
+              </div>
+              <label for="conclusion">处理结论<textarea id="conclusion" rows="2" required maxlength="1000" placeholder="如交运营核查渠道明细"></textarea></label>
+              <p class="form-help" id="review-help"></p>
+              <div class="review-actions"><button class="button primary" id="save-review" type="submit">保存复核</button><p id="review-feedback" role="status" hidden></p></div>
+            </form>
+            <details id="review-history" class="history" hidden><summary>复核记录 <span id="history-count"></span></summary><ol id="history-list"></ol></details>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="replace-dialog" aria-labelledby="replace-title" aria-describedby="replace-description">
+    <form method="dialog">
+      <h2 id="replace-title">打开另一批账单？</h2>
+      <p id="replace-description">当前账单的复核记录保留在此页。可以先导出报告，再打开下一批。</p>
+      <div class="dialog-actions"><button class="button secondary" value="cancel" autofocus>返回当前账单</button><button class="button primary" value="replace" id="confirm-replace">打开新批次</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
